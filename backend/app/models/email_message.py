@@ -35,13 +35,13 @@ class EmailMessage(Base):
 
     email_account_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("email_account_id", ondelete="CASCADE"),
+        ForeignKey("email_account_id", ondelete="RESTRICT"),
         nullable=True
     )
 
     forwarding_address_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("forwarding_address_id", ondelete="SET NULL"),
+        ForeignKey("forwarding_address_id", ondelete="RESTRICT"),
         nullable=True
     )
 
