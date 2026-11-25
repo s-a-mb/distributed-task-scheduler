@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.database import Base
 
 class EmailAccount(Base):
-    __tablename__ = "email_accounts"
+    __tablename__ = "email_account"
 
     id: Mapped[uuid.UUID] = mapped_column(
         # required val
