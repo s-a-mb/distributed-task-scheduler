@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Text,
     UniqueConstraint,
+    CheckConstraint,
     Enum,
     func
 )
@@ -25,6 +26,14 @@ class EmailMessage(Base):
             "email_account_id",
             "provider_message_id",
             name="uq_email_account_provider_message"
+        ),
+        CheckConstraint(
+             """
+            (email_account_id IS NOT NULL AND forwarding_address_id IS NULL)
+            OR
+            (email_account_id IS NULL AND forwarding_address_id IS NOT NULL)
+            """,
+            name="ck_email_message_exactly_one_source"
         )
     )
 
