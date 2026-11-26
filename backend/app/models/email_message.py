@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Text,
     UniqueConstraint,
+    Enum,
     func
 )
 
@@ -80,9 +81,14 @@ class EmailMessage(Base):
         nullable=False
     )
 
-    is_processed: Mapped[bool] = mapped_column(
-        # Might be revisited later with more processing states
-        default=False,
+    process_state: Mapped[bool] = mapped_column(
+        Enum(
+            "pending",
+            "processing",
+            "processed",
+            "failed"
+        ),
+        default="pending",
         nullable=False
     )
 
