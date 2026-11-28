@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import (
     DateTime,
@@ -14,12 +14,35 @@ from sqlalchemy import (
 )
 
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+if TYPE_CHECKING:
+    from app.models.email_account import EmailAccount
+    from app.models.forwarding_address import ForwardingAddress
+    from app.models.job_application import JobApplication
+    from app.models.application_event import ApplicationEvent
+
 class EmailMessage(Base):
     __tablename__ = "email_message"
+
+    email_account: Mapped[Optional["EmailAccount"]] = relationship(
+        back_populates="messages"
+    )
+
+    forwarding_address: Mapped[Optional["ForwardingAddress"]] = relationship(
+        back_populates="messages"
+    )
+
+    applications: Mapped[list["JobApplication"]] = relationship(
+        secondary="application_emails",
+        back_populates="emails"
+    )
+
+    app_events: Mapped[list["ApplicationEvent"]] = relationship(
+        back_populates="email_message"
+    )
 
     __table_args__ = (
         UniqueConstraint(
@@ -33,7 +56,7 @@ class EmailMessage(Base):
             OR
             (email_account_id IS NULL AND forwarding_address_id IS NOT NULL)
             """,
-            name="ck_email_message_exactly_one_source"
+            name="ck_email_message_sole_source"
         )
     )
 

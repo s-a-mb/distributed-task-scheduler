@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import (
     String,
@@ -12,12 +12,24 @@ from sqlalchemy import (
 )
 
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+if TYPE_CHECKING:
+    from app.models.email_message import EmailMessage
+    from app.models.job_application import JobApplication
+
 class ApplicationEvent(Base):
     __tablename__ = "application_event"
+
+    job_application: Mapped["JobApplication"] = relationship(
+        back_populates="events"
+    )
+
+    email_message: Mapped[Optional["EmailMessage"]] = relationship(
+        back_populates="application_event"
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),

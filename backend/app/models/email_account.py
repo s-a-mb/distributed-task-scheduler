@@ -1,15 +1,28 @@
 import uuid
 from datetime import datetime
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
-from sqlalchemy import DateTime, String, func
+from sqlalchemy import (
+    DateTime,
+    String,
+    Text,
+    func
+    )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+if TYPE_CHECKING:
+    from app.models.email_message import EmailMessage
+
 class EmailAccount(Base):
     __tablename__ = "email_account"
+
+    messages: Mapped[list["EmailMessage"]] = relationship(
+        back_populates="email_account",
+        passive_deletes="all"
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         # required val
@@ -30,13 +43,13 @@ class EmailAccount(Base):
         unique=True,
     )
 
-    access_token: Mapped[str] = mapped_column(
-        String,
+    access_token_ENCR: Mapped[str] = mapped_column(
+        Text,
         nullable=False,
     )
 
-    refresh_token: Mapped[Optional[str]] = mapped_column(
-        String,
+    refresh_token_ENCR: Mapped[Optional[str]] = mapped_column(
+        Text,
         nullable=True
     )
 
