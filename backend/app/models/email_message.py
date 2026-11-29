@@ -36,11 +36,11 @@ class EmailMessage(Base):
     )
 
     applications: Mapped[list["JobApplication"]] = relationship(
-        secondary="application_emails",
+        secondary="application_email",
         back_populates="emails"
     )
 
-    app_events: Mapped[list["ApplicationEvent"]] = relationship(
+    application_event: Mapped[list["ApplicationEvent"]] = relationship(
         back_populates="email_message"
     )
 
@@ -68,13 +68,13 @@ class EmailMessage(Base):
 
     email_account_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("email_account_id", ondelete="RESTRICT"),
+        ForeignKey("email_account.id", ondelete="RESTRICT"),
         nullable=True
     )
 
     forwarding_address_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("forwarding_address_id", ondelete="RESTRICT"),
+        ForeignKey("forwarding_address.id", ondelete="RESTRICT"),
         nullable=True
     )
 
@@ -118,7 +118,8 @@ class EmailMessage(Base):
             "pending",
             "processing",
             "processed",
-            "failed"
+            "failed",
+            name="email_proc_status"
         ),
         default="pending",
         nullable=False

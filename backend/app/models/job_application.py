@@ -51,7 +51,7 @@ class JobApplication(Base):
     )
 
     job_url: Mapped[Optional[str]] = mapped_column(
-        String(255),
+        String(2048),
         nullable=True
     )
 
