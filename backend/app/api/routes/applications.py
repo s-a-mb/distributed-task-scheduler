@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from uuid import UUID
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 
 from app.dependencies import get_db
 from app.models.job_application import JobApplication
@@ -37,7 +38,9 @@ def create_application(
     response_model=list[JobApplicationRead]
 )
 def get_applications( db: Session = Depends(get_db)):
-    applications = db.query(JobApplication).all()
+    applications = db.scalars(
+        select(JobApplication)
+    ).all()
 
     return applications
 
