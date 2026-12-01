@@ -1,7 +1,10 @@
 
 from fastapi import FastAPI
 
-from app.api.routes import health
+from app.api.routes import (
+    applications,
+    health,
+)
 
 app = FastAPI(
     title="Task Runner API",
@@ -10,3 +13,4 @@ app = FastAPI(
 )
 
 app.include_router(health.router)
+app.include_router(applications.router)
