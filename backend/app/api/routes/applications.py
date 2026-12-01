@@ -49,15 +49,15 @@ def get_application(
     application_id: UUID,
     db: Session = Depends(get_db)
 ):
-    application = db.get(JobApplication, application_id)
+    db_application = db.get(JobApplication, application_id)
 
-    if application is None:
+    if db_application is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Job application not found"
         )
 
-    return application
+    return db_application
 
 @router.patch(
     "/{application_id}",
@@ -85,3 +85,22 @@ def patch_application(
     db.refresh(db_application)
 
     return db_application
+
+@router.delete(
+    "/{application_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_application(
+    application_id: UUID,
+    db: Session = Depends(get_db)
+):
+    db_application = db.get(JobApplication, application_id)
+
+    if db_application is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Job application not found"
+        )
+
+    db.delete(db_application)
+    db.commit()
