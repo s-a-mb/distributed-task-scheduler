@@ -10,11 +10,11 @@ router = APIRouter(
 )
 
 
-@router.get("/health")
+@router.get("")
 async def health_check():
     return {"status": "healthy"}
 
-@router.get("/health/database")
+@router.get("/database")
 def health_check_db(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"database": "connected"}
