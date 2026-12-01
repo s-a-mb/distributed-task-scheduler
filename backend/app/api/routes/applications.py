@@ -22,7 +22,7 @@ def create_application(
     db_application = JobApplication(**application.model_dump())
 
     db.add(db_application)
-    db.commit
+    db.commit()
     db.refresh(db_application)
 
     return db_application
