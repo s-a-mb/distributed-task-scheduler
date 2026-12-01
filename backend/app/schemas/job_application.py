@@ -3,7 +3,7 @@ from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ApplicationStatus = Literal[
     "noted",
@@ -39,3 +39,28 @@ class JobApplicationRead(JobApplicationCreate):
     id: UUID
     create_time: datetime
     update_time: datetime
+
+class JobApplicationUpdate(BaseModel):
+    company_name: str | None = None
+    job_title: str | None = None
+
+    job_url: str | None = None
+    location: str | None = None
+    employment_type: str | None = None
+
+    salary_min: Decimal | None = None
+    salary_max: Decimal | None = None
+
+    status: ApplicationStatus | None = None
+
+    applied_time: datetime | None = None
+    follow_up_time: datetime | None = None
+
+    notes: str | None = None
+
+    @field_validator("company_name", "job_title")
+    @classmethod
+    def required_fields_cannot_be_null(cls, value):
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
