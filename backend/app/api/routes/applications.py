@@ -10,6 +10,7 @@ from app.schemas.job_application import (
     JobApplicationRead,
     JobApplicationUpdate
 )
+from app.services import job_application
 
 router = APIRouter(
     prefix="/applications",
@@ -25,13 +26,7 @@ def create_application(
     application: JobApplicationCreate,
     db: Session = Depends(get_db)
 ):
-    db_application = JobApplication(**application.model_dump())
-
-    db.add(db_application)
-    db.commit()
-    db.refresh(db_application)
-
-    return db_application
+    return job_application.create_application(db, application)
 
 @router.get(
     "",
@@ -52,15 +47,7 @@ def get_application(
     application_id: UUID,
     db: Session = Depends(get_db)
 ):
-    db_application = db.get(JobApplication, application_id)
-
-    if db_application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job application not found"
-        )
-
-    return db_application
+    return job_application.get_application(db, application_id)
 
 @router.patch(
     "/{application_id}",
@@ -71,23 +58,7 @@ def patch_application(
     application: JobApplicationUpdate,
     db: Session = Depends(get_db)
 ):
-    db_application = db.get(JobApplication, application_id)
-
-    if db_application is None:
-        raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job application not found"
-            )
-
-    update_data = application.model_dump(exclude_unset=True)
-
-    for field, value in update_data.items():
-        setattr(db_application, field, value)
-
-    db.commit()
-    db.refresh(db_application)
-
-    return db_application
+    return job_application.update_application(db, application_id, application)
 
 @router.delete(
     "/{application_id}",
@@ -97,13 +68,4 @@ def delete_application(
     application_id: UUID,
     db: Session = Depends(get_db)
 ):
-    db_application = db.get(JobApplication, application_id)
-
-    if db_application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job application not found"
-        )
-
-    db.delete(db_application)
-    db.commit()
+    job_application.delete_application(db, application_id)
