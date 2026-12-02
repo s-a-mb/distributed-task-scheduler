@@ -14,6 +14,13 @@ from app.schemas.job_application import (
     JobApplicationUpdate
 )
 
+def _commit(db: Session) -> None:
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
 def create_application(
     db: Session,
     application: JobApplicationCreate
@@ -22,7 +29,7 @@ def create_application(
     db_application = JobApplication(**application.model_dump())
     
     db.add(db_application)
-    db.commit()
+    _commit(db)
     db.refresh(db_application)
 
     return db_application
@@ -60,7 +67,7 @@ def update_application(
     for field, value in update_data.items():
         setattr(db_application, field, value)
 
-    db.commit()
+    _commit(db)
     db.refresh(db_application)
 
     return db_application
@@ -75,7 +82,7 @@ def delete_application(
         return False
 
     db.delete(db_application)
-    db.commit()
+    _commit(db)
 
     return True
     
