@@ -4,6 +4,8 @@ from fastapi import status, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
+from collections.abc import Sequence
+
 
 from app.models.job_application import JobApplication
 from app.schemas.job_application import (
@@ -25,43 +27,33 @@ def create_application(
 
     return db_application
 
-def get_applications(db: Session) -> list[JobApplication]:
+def get_applications(db: Session) -> Sequence[JobApplication]:
 
     db_applications = db.scalars(
         select(JobApplication)
     ).all()
 
     return db_applications
-    # return object needs to be a list or smth
 
 def get_application(
         db: Session,
         application_id: UUID
-) -> JobApplication:
+) -> JobApplication | None:
 
     db_application = db.get(JobApplication, application_id)
-
-    if db_application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job application not found"
-        )
-
+    
     return db_application
 
 def update_application(
         db: Session,
         application_id: UUID,
         application: JobApplicationUpdate
-) -> JobApplication:
+) -> JobApplication | None:
 
     db_application = db.get(JobApplication, application_id)
-    
+
     if db_application is None:
-        raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job application not found"
-            )
+        return None
 
     update_data = application.model_dump(exclude_unset=True)
 
@@ -80,10 +72,7 @@ def delete_application(
     db_application = db.get(JobApplication, application_id)
     
     if db_application is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job application not found"
-        )
+        return False
 
     db.delete(db_application)
     db.commit()

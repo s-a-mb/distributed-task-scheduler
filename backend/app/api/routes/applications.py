@@ -1,10 +1,8 @@
 from fastapi import APIRouter, Depends, status, HTTPException
 from uuid import UUID
 from sqlalchemy.orm import Session
-from sqlalchemy import select
 
 from app.dependencies import get_db
-from app.models.job_application import JobApplication
 from app.schemas.job_application import (
     JobApplicationCreate,
     JobApplicationRead,
@@ -17,6 +15,7 @@ router = APIRouter(
     tags=["Applications"]
 )
 
+
 @router.post(
     "",
     response_model=JobApplicationRead,
@@ -28,16 +27,14 @@ def create_application(
 ):
     return job_application.create_application(db, application)
 
+
 @router.get(
     "",
     response_model=list[JobApplicationRead]
 )
 def get_applications( db: Session = Depends(get_db)):
-    applications = db.scalars(
-        select(JobApplication)
-    ).all()
+    return job_application.get_applications(db)
 
-    return applications
 
 @router.get(
     "/{application_id}",
@@ -47,7 +44,16 @@ def get_application(
     application_id: UUID,
     db: Session = Depends(get_db)
 ):
-    return job_application.get_application(db, application_id)
+    cache = job_application.get_application(db, application_id)
+
+    if cache is None:
+        raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Job application not found"
+            )
+
+    return cache
+
 
 @router.patch(
     "/{application_id}",
@@ -58,7 +64,16 @@ def patch_application(
     application: JobApplicationUpdate,
     db: Session = Depends(get_db)
 ):
-    return job_application.update_application(db, application_id, application)
+    updated = job_application.update_application(db, application_id, application)
+
+    if updated is None:
+        raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Job application not found"
+            )
+
+    return updated
+
 
 @router.delete(
     "/{application_id}",
@@ -68,4 +83,10 @@ def delete_application(
     application_id: UUID,
     db: Session = Depends(get_db)
 ):
-    job_application.delete_application(db, application_id)
+    deleted = job_application.delete_application(db, application_id)
+
+    if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Job application not found"
+            )
