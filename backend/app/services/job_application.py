@@ -1,5 +1,5 @@
 from uuid import UUID
-from fastapi import status, HTTPException
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 from sqlalchemy import select, or_
@@ -10,7 +10,6 @@ from collections.abc import Sequence
 from app.models.job_application import JobApplication
 from app.schemas.job_application import (
     JobApplicationCreate,
-    JobApplicationRead,
     JobApplicationUpdate
 )
 
@@ -41,7 +40,9 @@ def get_applications(
     sort_by: str = "update_time",
     descending: bool = True,
     status_filter: str | None = None,
-    search: str | None = None
+    search: str | None = None,
+    after: datetime | None = None,
+    before: datetime | None = None
 ) -> Sequence[JobApplication]:
     sort_column = getattr(JobApplication, sort_by)
 
@@ -59,7 +60,17 @@ def get_applications(
                 JobApplication.job_title.ilike(term),
             )
         )
-        
+
+    if after is not None:
+        statement = statement.where(
+            JobApplication.applied_time >= after
+        )
+
+    if before is not None:
+            statement = statement.where(
+                JobApplication.applied_time >= before
+            )
+
     statement = (
         statement
         .order_by(

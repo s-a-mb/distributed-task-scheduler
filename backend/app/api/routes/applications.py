@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status, HTTPException, Query
 from uuid import UUID
 from sqlalchemy.orm import Session
 from typing import Literal
+from datetime import datetime
 
 from app.dependencies import get_db
 from app.schemas.job_application import (
@@ -56,7 +57,9 @@ def get_applications(
         "withdraw",
         "archived",
     ] | None = None,
-    search: str | None = Query(default=None, min_length=1, max_length=255)
+    search: str | None = Query(default=None, min_length=1, max_length=255),
+    after: datetime | None = None,
+    before: datetime | None = None
 ):
     return job_application.get_applications(
         db,
@@ -65,7 +68,9 @@ def get_applications(
         sort_by,
         descending,
         status_filter,
-        search
+        search,
+        after,
+        before
     )
 
 
