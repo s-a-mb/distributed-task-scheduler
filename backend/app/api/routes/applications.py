@@ -45,14 +45,25 @@ def get_applications(
         "create_time",
         "update_time",
     ] = "update_time",
-    descending: bool = True
+    descending: bool = True,
+    status_filter: Literal[
+        "noted",
+        "applied",
+        "assessment",
+        "interviewing",
+        "offer",
+        "rejected",
+        "withdraw",
+        "archived",
+    ] | None = None
 ):
     return job_application.get_applications(
         db,
         skip,
         limit,
         sort_by,
-        descending
+        descending,
+        status_filter
     )
 
 

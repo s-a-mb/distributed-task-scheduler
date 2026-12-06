@@ -39,20 +39,26 @@ def get_applications(
     skip: int = 0,
     limit: int = 100,
     sort_by: str = "update_time",
-    descending: bool = True
+    descending: bool = True,
+    status_filter: str | None = None
 ) -> Sequence[JobApplication]:
     sort_column = getattr(JobApplication, sort_by)
 
-    db_applications = db.scalars(
-        select(JobApplication)
+    statement = select(JobApplication)
+
+    if status_filter is not None:
+        statement = statement.where(JobApplication.status == status_filter)
+
+    statement = (
+        statement
         .order_by(
             sort_column.desc() if descending else sort_column.asc()
         )
         .offset(skip)
         .limit(limit)
-    ).all()
+    )
 
-    return db_applications
+    return db.scalars(statement).all()
 
 def get_application(
         db: Session,
