@@ -34,10 +34,16 @@ def create_application(
 
     return db_application
 
-def get_applications(db: Session) -> Sequence[JobApplication]:
+def get_applications(
+    db: Session,
+    skip: int = 0,
+    limit: int = 100
+) -> Sequence[JobApplication]:
 
     db_applications = db.scalars(
         select(JobApplication)
+        .offset(skip)
+        .limit(limit)
     ).all()
 
     return db_applications

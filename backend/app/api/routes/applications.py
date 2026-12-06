@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, HTTPException
+from fastapi import APIRouter, Depends, status, HTTPException, Query
 from uuid import UUID
 from sqlalchemy.orm import Session
 
@@ -32,8 +32,12 @@ def create_application(
     "",
     response_model=list[JobApplicationRead]
 )
-def get_applications( db: Session = Depends(get_db)):
-    return job_application.get_applications(db)
+def get_applications(
+    db: Session = Depends(get_db),
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=100)
+):
+    return job_application.get_applications(db, skip, limit)
 
 
 @router.get(
