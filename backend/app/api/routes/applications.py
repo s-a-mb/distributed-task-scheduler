@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, status, HTTPException, Query
 from uuid import UUID
 from sqlalchemy.orm import Session
+from typing import Literal
 
 from app.dependencies import get_db
 from app.schemas.job_application import (
@@ -35,9 +36,24 @@ def create_application(
 def get_applications(
     db: Session = Depends(get_db),
     skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=100, ge=1, le=100)
+    limit: int = Query(default=100, ge=1, le=100),
+    sort_by: Literal[
+        "company_name",
+        "job_title",
+        "status",
+        "applied_time",
+        "create_time",
+        "update_time",
+    ] = "update_time",
+    descending: bool = True
 ):
-    return job_application.get_applications(db, skip, limit)
+    return job_application.get_applications(
+        db,
+        skip,
+        limit,
+        sort_by,
+        descending
+    )
 
 
 @router.get(

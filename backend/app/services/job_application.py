@@ -37,11 +37,17 @@ def create_application(
 def get_applications(
     db: Session,
     skip: int = 0,
-    limit: int = 100
+    limit: int = 100,
+    sort_by: str = "update_time",
+    descending: bool = True
 ) -> Sequence[JobApplication]:
+    sort_column = getattr(JobApplication, sort_by)
 
     db_applications = db.scalars(
         select(JobApplication)
+        .order_by(
+            sort_column.desc() if descending else sort_column.asc()
+        )
         .offset(skip)
         .limit(limit)
     ).all()
