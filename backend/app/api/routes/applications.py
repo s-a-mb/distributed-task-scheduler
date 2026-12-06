@@ -61,6 +61,17 @@ def get_applications(
     after: datetime | None = None,
     before: datetime | None = None
 ):
+
+    if (
+        after is not None
+        and before is not None
+        and after > before
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="after filter must be earlier than before filter"
+        )
+    
     return job_application.get_applications(
         db,
         skip,

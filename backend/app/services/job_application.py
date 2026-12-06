@@ -74,7 +74,8 @@ def get_applications(
     statement = (
         statement
         .order_by(
-            sort_column.desc() if descending else sort_column.asc()
+            sort_column.desc() if descending else sort_column.asc(),
+            JobApplication.id.asc()
         )
         .offset(skip)
         .limit(limit)
