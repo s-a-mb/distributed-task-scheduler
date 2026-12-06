@@ -2,7 +2,7 @@ from uuid import UUID
 from fastapi import status, HTTPException
 
 from sqlalchemy.orm import Session
-from sqlalchemy import select
+from sqlalchemy import select, or_
 
 from collections.abc import Sequence
 
@@ -40,7 +40,8 @@ def get_applications(
     limit: int = 100,
     sort_by: str = "update_time",
     descending: bool = True,
-    status_filter: str | None = None
+    status_filter: str | None = None,
+    search: str | None = None
 ) -> Sequence[JobApplication]:
     sort_column = getattr(JobApplication, sort_by)
 
@@ -49,6 +50,16 @@ def get_applications(
     if status_filter is not None:
         statement = statement.where(JobApplication.status == status_filter)
 
+    if search is not None:
+        term = f"%{search}%"
+
+        statement = statement.where(
+            or_(
+                JobApplication.company_name.ilike(term),
+                JobApplication.job_title.ilike(term),
+            )
+        )
+        
     statement = (
         statement
         .order_by(

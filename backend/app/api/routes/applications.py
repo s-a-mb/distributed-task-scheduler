@@ -55,7 +55,8 @@ def get_applications(
         "rejected",
         "withdraw",
         "archived",
-    ] | None = None
+    ] | None = None,
+    search: str | None = Query(default=None, min_length=1, max_length=255)
 ):
     return job_application.get_applications(
         db,
@@ -63,7 +64,8 @@ def get_applications(
         limit,
         sort_by,
         descending,
-        status_filter
+        status_filter,
+        search
     )
 
 
