@@ -113,7 +113,7 @@ class EmailMessage(Base):
         nullable=False
     )
 
-    process_state: Mapped[bool] = mapped_column(
+    process_state: Mapped[str] = mapped_column(
         Enum(
             "pending",
             "processing",
