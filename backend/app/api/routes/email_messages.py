@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 from app.dependencies import get_db
 from app.schemas.email_message import (
     EmailMessageCreate,
-    EmailMessageRead
+    EmailMessageRead,
+    EmailMessageUpdate
 )
 from app.services import email_message
 
@@ -56,3 +57,24 @@ def get_email_msg(
         raise_not_found("Email message not found")
 
     return email
+
+
+@router.patch(
+    "/{email_msg_id}",
+    response_model=EmailMessageRead
+)
+def update_email_msg(
+    email_msg_id: UUID,
+    email: EmailMessageUpdate,
+    db: Session = Depends(get_db)
+):
+    update = email_message.update_email_msg(
+        db,
+        email_msg_id,
+        email
+    )
+
+    if update is None:
+        raise_not_found("Email message not found")
+
+    return update

@@ -1,6 +1,14 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
 from uuid import UUID
+from typing import Literal
+
+EmailProcessState = Literal[
+    "pending",
+    "processing",
+    "processed",
+    "failed"
+]
 
 class EmailMessageCreate(BaseModel):
     forwarding_address_id: UUID
@@ -18,3 +26,6 @@ class EmailMessageRead(EmailMessageCreate):
     create_time: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class EmailMessageUpdate(BaseModel):
+    process_state: EmailProcessState
