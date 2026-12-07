@@ -13,12 +13,8 @@ from app.schemas.job_application import (
     JobApplicationUpdate
 )
 
-def _commit(db: Session) -> None:
-    try:
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
+from app.utils.db import _commit
+
 
 def create_application(
     db: Session,
