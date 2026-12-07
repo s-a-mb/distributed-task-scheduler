@@ -1,4 +1,7 @@
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from collections.abc import Sequence
 
 from app.models.email_message import EmailMessage
 from app.schemas.email_message import EmailMessageCreate, EmailMessageRead
@@ -19,3 +22,17 @@ def create_email_msg(
     db.refresh(db_email_msg)
 
     return db_email_msg
+
+def get_email_msgs(
+        db: Session,
+        skip: int = 0,
+        limit: int = 100
+) -> Sequence[EmailMessage]:
+    statement = (
+        select(EmailMessage)
+        .order_by(EmailMessage.received.desc())
+        .offset(skip)
+        .limit(limit)
+    )
+
+    return db.scalars(statement).all()
