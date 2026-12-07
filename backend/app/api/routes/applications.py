@@ -12,6 +12,8 @@ from app.schemas.job_application import (
 )
 from app.services import job_application
 
+from app.utils.http import raise_not_found
+
 router = APIRouter(
     prefix="/applications",
     tags=["Applications"]
@@ -96,10 +98,7 @@ def get_application(
     cache = job_application.get_application(db, application_id)
 
     if cache is None:
-        raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job application not found"
-            )
+        raise_not_found("Job application not found")
 
     return cache
 
@@ -116,10 +115,7 @@ def patch_application(
     updated = job_application.update_application(db, application_id, application)
 
     if updated is None:
-        raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job application not found"
-            )
+            raise_not_found("Job application not found")
 
     return updated
 
@@ -135,7 +131,4 @@ def delete_application(
     deleted = job_application.delete_application(db, application_id)
 
     if not deleted:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Job application not found"
-            )
+            raise_not_found("Job application not found")

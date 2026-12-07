@@ -10,6 +10,8 @@ from app.schemas.email_message import (
 )
 from app.services import email_message
 
+from app.utils.http import raise_not_found
+
 router = APIRouter(
     prefix="/email-messages",
     tags=["Email Messages"]
@@ -38,3 +40,17 @@ def get_email_msgs(
     limit: int = Query(default=100, ge=1, le=100)
 ):
     return email_message.get_email_msgs(db, skip, limit)
+
+
+@router.get(
+    "/{email_msg_id}",
+    response_model=EmailMessageRead
+)
+def get_email_msg(
+    email_msg_id: UUID,
+    db: Session = Depends(get_db)
+):
+    email = email_message.get_email_msg(db, email_msg_id)
+
+    if email is None:
+        raise_not_found("Email message not found")

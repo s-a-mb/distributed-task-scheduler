@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -36,3 +38,9 @@ def get_email_msgs(
     )
 
     return db.scalars(statement).all()
+
+def get_email_msg(
+        db: Session,
+        email_msg_id: UUID
+) -> EmailMessage | None:
+    return db.get(EmailMessage, email_msg_id)

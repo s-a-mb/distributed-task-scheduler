@@ -6,7 +6,6 @@ from sqlalchemy import select, or_
 
 from collections.abc import Sequence
 
-
 from app.models.job_application import JobApplication
 from app.schemas.job_application import (
     JobApplicationCreate,
