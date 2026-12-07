@@ -54,3 +54,5 @@ def get_email_msg(
 
     if email is None:
         raise_not_found("Email message not found")
+
+    return email
