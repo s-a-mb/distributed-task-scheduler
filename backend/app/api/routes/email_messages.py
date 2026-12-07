@@ -78,3 +78,17 @@ def update_email_msg(
         raise_not_found("Email message not found")
 
     return update
+
+
+@router.delete(
+    "/{email_msg_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_application(
+    email_msg_id: UUID,
+    db: Session = Depends(get_db)
+):
+    deleted = email_message.delete_email_msg(db, email_msg_id)
+
+    if not deleted:
+            raise_not_found("Email message not found")

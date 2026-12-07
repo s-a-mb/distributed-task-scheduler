@@ -64,3 +64,17 @@ def update_email_msg(
     db.refresh(db_email_msg)
 
     return db_email_msg
+
+def delete_email_msg(
+    db: Session,
+    email_msg_id: UUID
+) -> bool:
+    db_email_msg = db.get(EmailMessage, email_msg_id)
+    
+    if db_email_msg is None:
+        return False
+
+    db.delete(db_email_msg)
+    _commit(db)
+
+    return True
