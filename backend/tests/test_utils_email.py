@@ -1,4 +1,4 @@
-from app.utils.email import normalize_text, extract_text
+from app.utils.email import normalize_text, extract_text, prep_content
 
 
 def test_normalize_text():
@@ -32,3 +32,22 @@ def text_extract_text():
     assert extract_text(None) == ""
     
     assert extract_text("") == ""
+
+def test_prep_plain_text():
+    subject, body = prep_content(
+        subject="   Test Subject   ",
+        body="   Test &amp; Body   "
+    )
+
+    assert subject == "Test Subject"
+    assert body == "Test & Body"
+
+def test_prep_html():
+    subject, body = prep_content(
+        subject="Test",
+        body="<p>This is a test</strong></p>",
+        is_html=True
+    )
+
+    assert subject == "Test"
+    assert body == "This is a test"

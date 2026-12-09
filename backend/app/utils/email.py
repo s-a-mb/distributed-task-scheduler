@@ -24,3 +24,17 @@ def extract_text(val: str | None) -> str:
     text = soup.get_text(separator=" ", strip=True)
 
     return normalize_text(text)
+
+def prep_content(
+        subject: str | None,
+        body: str | None,
+        is_html: bool = False #to be changed later when it can be parsed from received data
+) -> tuple[str, str]:
+    norm_subject = normalize_text(subject)
+
+    if is_html:
+        prep_body = extract_text(body)
+    else:
+        prep_body = normalize_text(body)
+
+    return norm_subject, prep_body

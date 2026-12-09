@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.email_message import EmailMessage
 
 from app.utils.db import _commit
-from app.utils.email import normalize_text
+from app.utils.email import prep_content
 
 # Handles:
     # Email retrieval and validation
@@ -29,8 +29,11 @@ def process_email_msg(
     if email.process_state != "pending":
         return email
 
-    norm_subject = normalize_text(email.subject)
-    norm_body = normalize_text(email.message_body)
+    norm_subject, norm_body = prep_content(
+        subject=email.subject,
+        body=email.message_body,
+        is_html=False
+    )
 
     print("Subject:", norm_subject)
     print("Body:", norm_body)
