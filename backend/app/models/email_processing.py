@@ -74,6 +74,12 @@ class EmailProcessing(Base):
         nullable=True
     )
 
+    create_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False
+    )
+
     processed_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
