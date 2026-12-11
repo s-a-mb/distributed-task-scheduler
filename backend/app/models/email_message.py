@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from app.models.forwarding_address import ForwardingAddress
     from app.models.job_application import JobApplication
     from app.models.application_event import ApplicationEvent
+    from app.models.email_processing import EmailProcessing
 
 class EmailMessage(Base):
     __tablename__ = "email_message"
@@ -42,6 +43,12 @@ class EmailMessage(Base):
 
     application_event: Mapped[list["ApplicationEvent"]] = relationship(
         back_populates="email_message"
+    )
+
+    processing_result: Mapped[Optional["EmailProcessing"]] = relationship(
+        back_populates="email_message",
+        uselist=False,
+        cascade="all, delete-orphan"
     )
 
     __table_args__ = (
