@@ -18,6 +18,24 @@ def extract_company(text: str) -> str | None:
 
     return None
 
+def extract_position(text: str) -> tuple[str, str] | None:
+    patterns = [
+        r"application for (?:the )?(.+?)(?:\s+position)?$",
+        r"application for the position of (.+?)$",
+        r"regarding your application for (.+?)$",
+        r"position:\s*(.+?)$"
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE | re.MULTILINE)
+
+        if match:
+            title = match.group(1).strip().rstrip(".,!")
+            if title:
+                return title, match.group(0).strip() # returns title as position title, and match for source_text
+
+    return None
+    
 def extract_email_info(
         sender: str | None,
         subject: str | None,
@@ -48,6 +66,15 @@ def extract_email_info(
         extracted["company_name"] = ExtractedValue(
             value=company_name,
             source_text=combined
+        )
+
+    position = extract_position(subject or "")
+
+    if position:
+        job_title, source_text = position
+        extracted["job_title"] = ExtractedValue(
+            value=job_title,
+            source_text=source_text
         )
 
     return EmailExtraction(**extracted)
