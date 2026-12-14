@@ -98,7 +98,7 @@ def extract_format(text: str) -> tuple[str, str] | None:
         "in_person": r"\b(?:in-person interview|onsite interview|on-site interview|face-to-face interview)\b"
     }
 
-    for format, pattern in patterns:
+    for format, pattern in patterns.items():
         match = re.search(pattern, text, re.IGNORECASE)
 
         if match:
