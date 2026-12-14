@@ -16,4 +16,5 @@ class EmailExtraction(BaseModel):
     interview_location: ExtractedValue | None = None
 
     deadline: ExtractedValue | None = None
-    next_action: ExtractedValue | None = None
+
+    next_action: bool = False
