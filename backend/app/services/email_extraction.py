@@ -28,6 +28,12 @@ def extract_email_info(
     if sender:
         name, address = parseaddr(sender)
 
+        if name:
+            extracted["contact_name"] = ExtractedValue(
+                value=name,
+                source_text=sender
+            )
+
         if address and "@" in address:
             extracted["contact_email"] = ExtractedValue(
                 value=address,
