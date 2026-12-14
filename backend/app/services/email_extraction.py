@@ -1,4 +1,6 @@
 import re
+from datetime import date, datetime
+from dateutil.parser import parse
 
 from email.utils import parseaddr
 
@@ -35,6 +37,35 @@ def extract_position(text: str) -> tuple[str, str] | None:
                 return title, match.group(0).strip() # returns title as position title, and match for source_text
 
     return None
+
+def extract_datetime(text: str) -> tuple[date | datetime, str] | None:
+    pattern = (
+        r"\b(?:January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+"
+        r"\d{1,2},\s+\d{4}"
+        r"(?:\s+(?:at\s+)?\d{1,2}(?::\d{2})?\s*(?:AM|PM))?"
+    )
+
+    match = re.search(pattern, text, re.IGNORECASE)
+
+    if not match:
+        return None
+
+    source = match.group(0)
+
+    try:
+        parsed = parse(source)
+    except (ValueError, OverflowError):
+        return None
+
+    has_time = bool(
+        re.search(r"\d{1,2}(?::\d{2})?\s*(?:AM|PM)", source, re.IGNORECASE)
+    )
+
+    if has_time:
+        return parsed, source
+
+    return parsed.date(), source
     
 def extract_email_info(
         sender: str | None,
@@ -74,6 +105,16 @@ def extract_email_info(
         job_title, source_text = position
         extracted["job_title"] = ExtractedValue(
             value=job_title,
+            source_text=source_text
+        )
+
+    interview_time = extract_datetime(combined)
+
+    if interview_time:
+        interview_datetime, source_text = interview_time
+
+        extracted["interview_datetime"] = ExtractedValue(
+            value=interview_datetime,
             source_text=source_text
         )
 

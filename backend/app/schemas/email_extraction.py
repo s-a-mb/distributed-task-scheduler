@@ -1,8 +1,8 @@
-from datetime import datetime
+from datetime import datetime, date
 from pydantic import BaseModel, ConfigDict
 
 class ExtractedValue(BaseModel):
-    value: str | datetime | None = None
+    value: str | datetime | date | None = None
     source_text: str | None = None
 
 class EmailExtraction(BaseModel):
