@@ -106,6 +106,24 @@ def extract_format(text: str) -> tuple[str, str] | None:
 
     return None
     
+def extract_location(text: str) -> tuple[str, str] | None:
+    patterns = [
+        r"(?:interview location|location):\s*(.+)",
+        r"(?:interview will take place|interview will be held)\s+(?:at|in)\s+(.+)",
+        r"(?:please join us at)\s+(.+)",
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            location = match.group(1).strip().splitlines()[0].rstrip(".,!")
+
+            if location:
+                return location, match.group(0).strip()
+
+    return None
+
 def extract_email_info(
         sender: str | None,
         subject: str | None,
@@ -174,6 +192,16 @@ def extract_email_info(
 
         extracted["interview_format"] = ExtractedValue(
             value=format,
+            source_text=source_text
+        )
+
+    location_pkg = extract_location(combined)
+
+    if location_pkg:
+        location, source_text = location_pkg
+
+        extracted["interview_location"] = ExtractedValue(
+            value=location,
             source_text=source_text
         )
     

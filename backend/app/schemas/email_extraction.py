@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 class ExtractedValue(BaseModel):
     value: str | datetime | date | None = None

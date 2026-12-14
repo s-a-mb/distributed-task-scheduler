@@ -4,7 +4,8 @@ from app.services.email_extraction import (
     extract_email_info,
     extract_datetime,
     extract_deadline,
-    extract_format
+    extract_format,
+    extract_location
 )
 
 
@@ -113,6 +114,24 @@ def test_extract_phone_interview_format():
 def test_extract_interview_format_not_found():
     result = extract_format(
         "We would like to discuss your application."
+    )
+
+    assert result is None
+
+def test_extract_interview_location():
+    result = extract_location(
+        "Interview location: Calgary Office"
+    )
+
+    assert result == (
+        "Calgary Office",
+        "Interview location: Calgary Office",
+    )
+
+
+def test_extract_interview_location_not_found():
+    result = extract_location(
+        "Your interview will be conducted over Zoom."
     )
 
     assert result is None
