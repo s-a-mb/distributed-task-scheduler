@@ -5,7 +5,8 @@ from app.services.email_extraction import (
     extract_datetime,
     extract_deadline,
     extract_format,
-    extract_location
+    extract_location,
+    extract_action
 )
 
 
@@ -135,3 +136,26 @@ def test_extract_interview_location_not_found():
     )
 
     assert result is None
+
+def test_action_required():
+    assert extract_action(
+        "Please complete the coding assessment."
+    ) is True
+
+    assert extract_action(
+        "You must provide two references."
+    ) is True
+
+    assert extract_action(
+        "Action required: Upload your resume."
+    ) is True
+
+
+def test_action_not_required():
+    assert extract_action(
+        "Thank you for applying. We received your application."
+    ) is False
+
+    assert extract_action(
+        "We regret to inform you that we won't be moving forward."
+    ) is False

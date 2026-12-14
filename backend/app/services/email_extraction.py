@@ -124,6 +124,20 @@ def extract_location(text: str) -> tuple[str, str] | None:
 
     return None
 
+def extract_action(text: str) -> bool:
+    patterns = [
+        r"\bplease\s+(?:complete|submit|provide|upload|review|sign|schedule|confirm|respond|reply|contact)\b",
+        r"\byou must\s+(?:complete|submit|provide|upload|review|sign|schedule|confirm|respond|reply|contact)\b",
+        r"\byou will need to\s+(?:complete|submit|provide|upload|review|sign|schedule|confirm|respond|reply|contact)\b",
+        r"\baction required\b",
+        r"\bconfirmation required\b",
+    ]
+
+    return any(
+        re.search(pattern, text, re.IGNORECASE)
+        for pattern in patterns
+    )
+
 def extract_email_info(
         sender: str | None,
         subject: str | None,
@@ -204,6 +218,8 @@ def extract_email_info(
             value=location,
             source_text=source_text
         )
+
+    extracted["action_required"] = extract_action(combined)
     
 
     return EmailExtraction(**extracted)

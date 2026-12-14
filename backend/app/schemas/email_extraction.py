@@ -17,4 +17,4 @@ class EmailExtraction(BaseModel):
 
     deadline: ExtractedValue | None = None
 
-    next_action: bool = False
+    action_required: bool = False
