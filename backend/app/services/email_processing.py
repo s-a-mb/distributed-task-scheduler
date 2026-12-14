@@ -1,11 +1,18 @@
 from uuid import UUID
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.models.email_message import EmailMessage
+from app.models.email_processing import EmailProcessing
+from app.models.enums import EmailCategory
 
 from app.utils.db import _commit
 from app.utils.email import prep_content
+
+from app.services.email_classification import (
+    classify_email
+)
 
 # Handles:
     # Email retrieval and validation
@@ -17,32 +24,85 @@ from app.utils.email import prep_content
     # User review and confirmation
     # Finalization and error handling
 
+def create_email_processing(
+        db: Session,
+        email_message_id: UUID,
+        category: EmailCategory,
+        classification_method: str,
+        confidence: float | None = None,
+        classifier_version: str | None = None
+) -> EmailProcessing:
+    processing = EmailProcessing(
+        email_message_id=email_message_id,
+        category=category,
+        classification_method=classification_method,
+        confidence=confidence,
+        classifier_version=classifier_version
+    )
+
+    db.add(processing)
+    _commit(db)
+    db.refresh(processing)
+
+    return processing
+
 def process_email_msg(
         db: Session,
         email_msg_id: UUID
 ) -> EmailMessage | None:
-    email = db.get(EmailMessage, email_msg_id)
+    try:
+        statement = (
+            update(EmailMessage)
+            .where(
+                EmailMessage.id == email_msg_id,
+                EmailMessage.process_state == "pending"
+            )
+            .values(process_state="processing")
+            .returning(EmailMessage.id)
+        )
 
-    if email is None:
-        return None
+        statement_email = db.execute(statement).scalar_one_or_none()
+        _commit(db)
 
-    if email.process_state != "pending":
-        return email
+        if statement_email is None:
+            return db.get(EmailMessage, email_msg_id)
 
-    norm_subject, norm_body = prep_content(
-        subject=email.subject,
-        body=email.message_body,
-        is_html=False
-    )
+        email = db.get(EmailMessage, statement_email)
 
-    print("Subject:", norm_subject)
-    print("Body:", norm_body)
+        if email is None:
+            return None
 
-    email.process_state = "processing"
+        norm_subject, norm_body = prep_content(
+            subject=email.subject,
+            body=email.message_body,
+            is_html=False
+        )
 
-    _commit(db)
+        classification = classify_email(
+            subject=norm_subject,
+            body=norm_body
+        )
+
+        create_email_processing(
+            db=db,
+            email_message_id=email.id,
+            category=classification,
+            classification_method="rule_based",
+            classifier_version="1.0"
+        )
+
+        email.process_state = "processed"
+        _commit(db)
+
+    except Exception:
+        db.rollback()
+
+        email = db.get(EmailMessage, email_msg_id)
+        if email is not None:
+            email.process_state = "failed"
+            _commit(db)
+
+        raise
+    
     db.refresh(email)
-
-    # include further processing logic here
-
     return email
