@@ -6,6 +6,19 @@ from email.utils import parseaddr
 
 from app.schemas.email_extraction import ExtractedValue, EmailExtraction
 
+def find_first_match(
+    text: str,
+    patterns: list[str],
+    flags: int = re.IGNORECASE
+) -> re.Match[str] | None:
+    for pattern in patterns:
+        match = re.search(pattern, text, flags)
+
+        if match:
+            return match
+
+    return None
+
 def extract_company(text: str) -> str | None:
     patterns = [
         r"thank you for applying to ([A-Z][A-Za-z0-9&.,' -]+)",
@@ -113,16 +126,17 @@ def extract_location(text: str) -> tuple[str, str] | None:
         r"(?:please join us at)\s+(.+)",
     ]
 
-    for pattern in patterns:
-        match = re.search(pattern, text, re.IGNORECASE)
+    match = find_first_match(text, patterns)
 
-        if match:
-            location = match.group(1).strip().splitlines()[0].rstrip(".,!")
+    if not match:
+        return None
 
-            if location:
-                return location, match.group(0).strip()
+    location = match.group(1).strip().splitlines()[0].rstrip(".,!")
 
-    return None
+    if not location:
+        return None
+
+    return location, match.group(0).strip()
 
 def extract_action(text: str) -> bool:
     patterns = [
@@ -133,10 +147,7 @@ def extract_action(text: str) -> bool:
         r"\bconfirmation required\b",
     ]
 
-    return any(
-        re.search(pattern, text, re.IGNORECASE)
-        for pattern in patterns
-    )
+    return find_first_match(text, patterns) is not None
 
 def extract_email_info(
         sender: str | None,
