@@ -6,20 +6,7 @@ from email.utils import parseaddr
 
 from app.schemas.email_extraction import ExtractedValue, EmailExtraction
 
-def find_first_match(
-    text: str,
-    patterns: list[str],
-    flags: int = re.IGNORECASE
-) -> re.Match[str] | None:
-    for pattern in patterns:
-        match = re.search(pattern, text, flags)
-
-        if match:
-            return match
-
-    return None
-
-def extract_company(text: str) -> str | None:
+def extract_company(text: str) -> tuple [str, str] | None:
     patterns = [
         r"thank you for applying to ([A-Z][A-Za-z0-9&.,' -]+)",
         r"your application (?:at|with|to) ([A-Z][A-Za-z0-9&.,' -]+)"
@@ -29,8 +16,10 @@ def extract_company(text: str) -> str | None:
         match = re.search(pattern, text, re.IGNORECASE)
 
         if match:
-            return match.group(1).strip().rstrip(".,!")
-
+            company = match.group(1).strip().rstrip(".,!")
+            if company:
+                return company, match.group(0).strip()
+            
     return None
 
 def extract_position(text: str) -> tuple[str, str] | None:
@@ -126,17 +115,16 @@ def extract_location(text: str) -> tuple[str, str] | None:
         r"(?:please join us at)\s+(.+)",
     ]
 
-    match = find_first_match(text, patterns)
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
 
-    if not match:
-        return None
+        if match:
+            location = match.group(1).strip().splitlines()[0].rstrip(".,!")
 
-    location = match.group(1).strip().splitlines()[0].rstrip(".,!")
+            if location:
+                return location, match.group(0).strip()
 
-    if not location:
-        return None
-
-    return location, match.group(0).strip()
+    return None
 
 def extract_action(text: str) -> bool:
     patterns = [
@@ -147,14 +135,16 @@ def extract_action(text: str) -> bool:
         r"\bconfirmation required\b",
     ]
 
-    return find_first_match(text, patterns) is not None
+    return any(
+        re.search(pattern, text, re.IGNORECASE)
+        for pattern in patterns
+    )
 
 def extract_email_info(
         sender: str | None,
         subject: str | None,
         body: str | None
 ) -> EmailExtraction:
-    # refactor so extract functions can be called with a loop
     extracted = {}
 
     if sender:
@@ -174,64 +164,26 @@ def extract_email_info(
 
     combined = f"{subject or ''}\n{body or ''}"
 
-    company_name = extract_company(combined)
+    extractors = {
+        "company_name": lambda: extract_company(combined),
+        "job_title": lambda: extract_position(combined),
+        "interview_datetime": lambda: extract_deadline(combined),
+        "deadline": lambda: extract_deadline(combined),
+        "interview_format": lambda: extract_format(combined),
+        "interview_location": lambda: extract_location(combined)
+    }
 
-    if company_name:
-        extracted["company_name"] = ExtractedValue(
-            value=company_name,
-            source_text=combined
-        )
+    for field, extractor in extractors.items():
+        result = extractor()
 
-    position = extract_position(subject or "")
+        if result is not None:
+            value, source_text = result
 
-    if position:
-        job_title, source_text = position
-        extracted["job_title"] = ExtractedValue(
-            value=job_title,
-            source_text=source_text
-        )
-
-    interview_time = extract_datetime(combined)
-
-    if interview_time:
-        interview_datetime, source_text = interview_time
-
-        extracted["interview_datetime"] = ExtractedValue(
-            value=interview_datetime,
-            source_text=source_text
-        )
-
-    deadline_pkg = extract_deadline(combined)
-
-    if deadline_pkg:
-        deadline, source_text = deadline_pkg
-
-        extracted["deadline"] = ExtractedValue(
-            value=deadline,
-            source_text=source_text
-        )
-
-    format_pkg = extract_format(combined)
-
-    if format_pkg:
-        format, source_text = format_pkg
-
-        extracted["interview_format"] = ExtractedValue(
-            value=format,
-            source_text=source_text
-        )
-
-    location_pkg = extract_location(combined)
-
-    if location_pkg:
-        location, source_text = location_pkg
-
-        extracted["interview_location"] = ExtractedValue(
-            value=location,
-            source_text=source_text
-        )
+            extracted[field] = ExtractedValue(
+                value=value,
+                source_text=source_text
+            )
 
     extracted["action_required"] = extract_action(combined)
-    
 
     return EmailExtraction(**extracted)

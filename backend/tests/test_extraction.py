@@ -6,7 +6,8 @@ from app.services.email_extraction import (
     extract_deadline,
     extract_format,
     extract_location,
-    extract_action
+    extract_action,
+    extract_company
 )
 
 
@@ -159,3 +160,13 @@ def test_action_not_required():
     assert extract_action(
         "We regret to inform you that we won't be moving forward."
     ) is False
+
+def test_company_name():
+    result = extract_company("Thank you for applying to Acme.")
+
+    assert result is not None
+
+    company_name, source_text = result
+
+    assert company_name == "Acme"
+    assert source_text == "Thank you for applying to Acme"
