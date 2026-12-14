@@ -3,6 +3,7 @@ from datetime import date, datetime
 from app.services.email_extraction import (
     extract_email_info,
     extract_datetime,
+    extract_deadline
 )
 
 
@@ -13,7 +14,10 @@ def test_extract_contact_name_and_email():
         body=None,
     )
 
+    assert result.contact_name is not None
     assert result.contact_name.value == "Jane Smith"
+
+    assert result.contact_email is not None
     assert result.contact_email.value == "jane@example.com"
 
 
@@ -49,3 +53,42 @@ def test_extract_interview_date_not_found():
     )
 
     assert result is None
+
+def test_extract_application_deadline():
+    result = extract_deadline(
+        "Please submit your application by December 18, 2026."
+    )
+
+    assert result is not None
+    value, source_text = result
+
+    assert value == date(2026, 12, 18)
+    assert source_text == "submit your application by December 18, 2026"
+
+
+def test_extract_deadline_not_found():
+    result = extract_deadline(
+        "We look forward to speaking with you next week."
+    )
+
+    assert result is None
+
+def test_extract_email_information_combines_fields():
+    result = extract_email_info(
+        sender="Jane Smith <jane@example.com>",
+        subject="Interview for Software Developer",
+        body="Your interview is scheduled for December 18, 2026. "
+             "Please complete the assessment by December 15, 2026.",
+    )
+
+    assert result.contact_name is not None
+    assert result.contact_name.value == "Jane Smith"
+
+    assert result.contact_email is not None
+    assert result.contact_email.value == "jane@example.com"
+
+    assert result.interview_datetime is not None
+    assert result.interview_datetime.value == date(2026, 12, 18)
+
+    assert result.deadline is not None
+    assert result.deadline.value == date(2026, 12, 15)

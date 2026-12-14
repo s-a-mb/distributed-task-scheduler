@@ -66,6 +66,30 @@ def extract_datetime(text: str) -> tuple[date | datetime, str] | None:
         return parsed, source
 
     return parsed.date(), source
+
+def extract_deadline(text: str) -> tuple[date | datetime, str] | None:
+    patterns = [
+        r"(?:application|submission|assessment)\s+deadline(?:\s+is)?",
+        r"submit(?:\s+your\s+application)?\s+by",
+        r"complete(?:\s+the\s+assessment)?\s+by",
+        r"due\s+by"
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if not match:
+            continue
+
+        remainder = text[match.end():].strip(" :,-")
+
+        result = extract_datetime(remainder)
+
+        if result:
+            value, source = result
+            return value, f"{match.group(0)} {source}"
+
+    return None
     
 def extract_email_info(
         sender: str | None,
@@ -117,5 +141,16 @@ def extract_email_info(
             value=interview_datetime,
             source_text=source_text
         )
+
+    deadline_pkg = extract_deadline(combined)
+
+    if deadline_pkg:
+        deadline, source_text = deadline_pkg
+
+        extracted["deadline"] = ExtractedValue(
+            value=deadline,
+            source_text=source_text
+        )
+    
 
     return EmailExtraction(**extracted)
