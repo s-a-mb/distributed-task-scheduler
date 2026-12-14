@@ -90,6 +90,21 @@ def extract_deadline(text: str) -> tuple[date | datetime, str] | None:
             return value, f"{match.group(0)} {source}"
 
     return None
+
+def extract_format(text: str) -> tuple[str, str] | None:
+    patterns = {
+        "video": r"\b(?:video interview|virtual interview|via video|video call|Zoom|Microsoft Teams|Google Meet)\b",
+        "phone": r"\b(?:phone interview|telephone interview|phone call|via telephone)\b",
+        "in_person": r"\b(?:in-person interview|onsite interview|on-site interview|face-to-face interview)\b"
+    }
+
+    for format, pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+
+        if match:
+            return format, match.group(0)
+
+    return None
     
 def extract_email_info(
         sender: str | None,
@@ -149,6 +164,16 @@ def extract_email_info(
 
         extracted["deadline"] = ExtractedValue(
             value=deadline,
+            source_text=source_text
+        )
+
+    format_pkg = extract_format(combined)
+
+    if format_pkg:
+        format, source_text = format_pkg
+
+        extracted["interview_format"] = ExtractedValue(
+            value=format,
             source_text=source_text
         )
     

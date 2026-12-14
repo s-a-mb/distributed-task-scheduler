@@ -3,7 +3,8 @@ from datetime import date, datetime
 from app.services.email_extraction import (
     extract_email_info,
     extract_datetime,
-    extract_deadline
+    extract_deadline,
+    extract_format
 )
 
 
@@ -92,3 +93,26 @@ def test_extract_email_information_combines_fields():
 
     assert result.deadline is not None
     assert result.deadline.value == date(2026, 12, 15)
+
+def test_extract_interview_format():
+    result = extract_format(
+        "Your interview will be conducted over Zoom."
+    )
+
+    assert result == ("video", "Zoom")
+
+
+def test_extract_phone_interview_format():
+    result = extract_format(
+        "We'd like to arrange a phone interview."
+    )
+
+    assert result == ("phone", "phone interview")
+
+
+def test_extract_interview_format_not_found():
+    result = extract_format(
+        "We would like to discuss your application."
+    )
+
+    assert result is None
