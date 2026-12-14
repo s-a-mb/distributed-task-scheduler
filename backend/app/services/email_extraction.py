@@ -154,6 +154,7 @@ def extract_email_info(
         subject: str | None,
         body: str | None
 ) -> EmailExtraction:
+    # refactor so extract functions can be called with a loop
     extracted = {}
 
     if sender:
