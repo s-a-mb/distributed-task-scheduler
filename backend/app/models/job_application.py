@@ -20,6 +20,7 @@ from app.database import Base
 if TYPE_CHECKING:
     from app.models.email_message import EmailMessage
     from app.models.application_event import ApplicationEvent
+    from app.models.proposed_update import ProposedUpdate
 
 class JobApplication(Base):
     __tablename__ = "job_application"
@@ -30,6 +31,11 @@ class JobApplication(Base):
     )
 
     events: Mapped[list["ApplicationEvent"]] = relationship(
+        back_populates="job_application",
+        cascade="all, delete-orphan"
+    )
+
+    proposed_updates: Mapped[list["ProposedUpdate"]] = relationship(
         back_populates="job_application",
         cascade="all, delete-orphan"
     )

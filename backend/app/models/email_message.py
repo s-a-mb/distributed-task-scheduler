@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from app.models.job_application import JobApplication
     from app.models.application_event import ApplicationEvent
     from app.models.email_processing import EmailProcessing
+    from app.models.proposed_update import ProposedUpdate
 
 class EmailMessage(Base):
     __tablename__ = "email_message"
@@ -48,6 +49,11 @@ class EmailMessage(Base):
     processing_result: Mapped[Optional["EmailProcessing"]] = relationship(
         back_populates="email_message",
         uselist=False,
+        cascade="all, delete-orphan"
+    )
+
+    proposed_updates: Mapped[list["ProposedUpdate"]] = relationship(
+        back_populates="email_message",
         cascade="all, delete-orphan"
     )
 
