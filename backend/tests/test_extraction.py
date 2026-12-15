@@ -169,4 +169,4 @@ def test_company_name():
     company_name, source_text = result
 
     assert company_name == "Acme"
-    assert source_text == "Thank you for applying to Acme"
+    assert source_text == "Thank you for applying to Acme."
