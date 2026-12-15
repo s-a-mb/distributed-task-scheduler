@@ -50,7 +50,7 @@ def extract_datetime(text: str) -> tuple[date | datetime, str] | None:
     if not match:
         return None
 
-    result = parse_date_value(text[match.start():match,.start() + 100])
+    result = parse_date_value(text[match.start():match.start() + 100])
 
     if result:
         value, source = result
@@ -97,7 +97,7 @@ def extract_deadline(text: str) -> tuple[date | datetime, str] | None:
         if not match:
             continue
 
-        remainder = text[match.end():].strip(" :,-")
+        remainder = re.split(r"[.!?\n]", text[match.start():], maxsplit=1)[0]
 
         result = parse_date_value(remainder)
 
@@ -181,7 +181,7 @@ def extract_email_info(
     extractors = {
         "company_name": lambda: extract_company(combined),
         "job_title": lambda: extract_position(combined),
-        "interview_datetime": lambda: extract_deadline(combined),
+        "interview_datetime": lambda: extract_datetime(combined),
         "deadline": lambda: extract_deadline(combined),
         "interview_format": lambda: extract_format(combined),
         "interview_location": lambda: extract_location(combined)
