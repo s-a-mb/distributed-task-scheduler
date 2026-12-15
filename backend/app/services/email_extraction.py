@@ -6,28 +6,60 @@ from email.utils import parseaddr
 
 from app.schemas.email_extraction import ExtractedValue, EmailExtraction
 
+def clean_extraction(val: str) -> str:
+    val = re.split(
+        r"\s+(?:and for|but|or your|and your|has been|)\s+",
+        val,
+        maxsplit=1,
+        flags=re.IGNORECASE
+    )[0]
+
+    return val.strip().rstrip(".,!?")
+
+def clean_location(val: str) -> str:
+    val = re.sub(
+        r"^\d{1,2}(?::\d{2})?\s*(?:AM|PM)\s+",
+        "",
+        val,
+        flags=re.IGNORECASE
+    )
+
+    val = re.sub(
+        r"^(?:(?:at|in)\s+)?(?:(?:our|the)\s+)?",
+        "",
+        val,
+        flags=re.IGNORECASE
+    )
+
+    return val.strip().rstrip(".,!")
+
 def extract_company(text: str) -> tuple [str, str] | None:
     patterns = [
-        r"thank you for applying to ([A-Z][A-Za-z0-9&.,' -]+)",
-        r"your application (?:at|with|to) ([A-Z][A-Za-z0-9&.,' -]+)"
+        r"application (?:was submitted|submitted) to ([^.,\n]+)",
+        r"application (?:at|with|to) ([^.,\n]+)",
+        r"applying to ([^.,\n]+)",
+        r"interest in ([^.,\n]+)"
     ]
 
     for pattern in patterns:
         match = re.search(pattern, text, re.IGNORECASE)
 
         if match:
-            company = match.group(1).strip().rstrip(".,!")
+            company = clean_extraction(match.group(1))
+            source = clean_extraction(match.group(0))
+
             if company:
-                return company, match.group(0).strip()
+                return company, source
             
     return None
 
 def extract_position(text: str) -> tuple[str, str] | None:
     patterns = [
-        r"application for (?:the )?(.+?)(?:\s+position)?$",
-        r"application for the position of (.+?)$",
-        r"regarding your application for (.+?)$",
-        r"position:\s*(.+?)$"
+        r"\bapplication\s+for\s+the\s+(?:position|role)\s+of\s+(.+?)(?=\s+(?:at|with)\s+|[.,;!?\n]|$)",
+        r"\bapplication\s+for\s+(?:the\s+)?(.+?)\s+(?:position|role)\b",
+        r"\bapplication\s+to\s+(?:the\s+)?(?:position|role)\s+of\s+(.+?)(?=\s+(?:at|with)\s+|[.,;!?\n]|$)",
+        r"\bapplication\s+to\s+become\s+(.+?)(?=\s+(?:at|with)\s+|[.,;!?\n]|$)",
+        r"\bposition:\s*(.+?)(?=[.,;!?\n]|$)"
     ]
 
     for pattern in patterns:
@@ -67,25 +99,24 @@ def parse_date_value(text: str) -> tuple[date | datetime, str] | None:
     return (parsed if has_time else parsed.date()), source 
 
 def extract_datetime(text: str) -> tuple[date | datetime, str] | None:
-    pattern = (
-        r"\b(?:interview|meeting|call)\b"
-    )
+    sentences = re.split(r"(?<=[.!?])\s+", text)
 
-    match = re.search(pattern, text, re.IGNORECASE)
+    for sentence in sentences:
+        if not re.search(r"\b(?:interview|meeting|call)\b", sentence, re.IGNORECASE):
+            continue
 
-    if not match:
-        return None
+        result = parse_date_value(sentence)
 
-    result = parse_date_value(text[match.start():match.start() + 100])
+        if result:
+            value, source = result
+            return value, source
 
-    if result:
-        value, source = result
-        return value, source
+    return None
 
 def extract_deadline(text: str) -> tuple[date | datetime, str] | None:
     patterns = [
         r"(?:application|submission|assessment)\s+deadline(?:\s+is)?",
-        r"submit(?:\s+your\s+application)?\s+by",
+        r"\bsubmit\b[^.!?\n]*?\bby\b",
         r"complete(?:\s+the\s+assessment)?\s+by",
         r"due\s+by"
     ]
@@ -110,7 +141,7 @@ def extract_format(text: str) -> tuple[str, str] | None:
     patterns = {
         "video": r"\b(?:video interview|virtual interview|via video|video call|Zoom|Microsoft Teams|Google Meet)\b",
         "phone": r"\b(?:phone interview|telephone interview|phone call|via telephone)\b",
-        "in_person": r"\b(?:in-person interview|onsite interview|on-site interview|face-to-face interview)\b"
+        "in_person": r"\b(?:in-person|conducted in person|onsite interview|on-site interview|face-to-face interview)\b"
     }
 
     for format, pattern in patterns.items():
@@ -123,19 +154,21 @@ def extract_format(text: str) -> tuple[str, str] | None:
     
 def extract_location(text: str) -> tuple[str, str] | None:
     patterns = [
-        r"(?:interview location|location):\s*(.+)",
-        r"(?:interview will take place|interview will be held)\s+(?:at|in)\s+(.+)",
-        r"(?:please join us at)\s+(.+)",
+        r"(?:interview location|location):\s*([^.!?\n]+)",
+        r"(?:interview will take place|interview will be held)\s+(?:at|in)\s+([^.!?\n]+)",
+        r"(?:please join us at)\s+([^.!?\n]+)",
+        r"\b(?:interview|meeting)\s+is\s+scheduled\s+for\s+.+?\s+at\s+(?:our\s+)?([^.!?\n]+)"
     ]
 
     for pattern in patterns:
         match = re.search(pattern, text, re.IGNORECASE)
 
         if match:
-            location = match.group(1).strip().splitlines()[0].rstrip(".,!")
+            location = clean_location(match.group(1))
+            source = match.group(0).strip()
 
             if location:
-                return location, match.group(0).strip()
+                return location, source
 
     return None
 

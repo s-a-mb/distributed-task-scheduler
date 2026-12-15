@@ -7,7 +7,8 @@ from app.services.email_extraction import (
     extract_format,
     extract_location,
     extract_action,
-    extract_company
+    extract_company,
+    extract_position
 )
 
 
@@ -169,4 +170,98 @@ def test_company_name():
     company_name, source_text = result
 
     assert company_name == "Acme"
-    assert source_text == "Thank you for applying to Acme."
+    assert source_text == "applying to Acme"
+
+def test_extract_position():
+    assert extract_position(
+        "Thank you for your application for the Python Software Engineer position."
+    ),[0] == "Python Software Engineer"
+
+    assert extract_position(
+        "We received your application for the position of Software Developer."
+    ),[0] == "Software Developer"
+
+    assert extract_position(
+        "Your application to Vertex Systems has been received."
+    ) is None
+
+def test_extract_company_from_interest_sentence():
+    result = extract_company(
+        "We appreciate your interest in Vertex Systems "
+        "and your application for the Python Software Engineer position."
+    )
+
+    assert result is not None
+    assert result[0] == "Vertex Systems"
+    assert result[1] == "interest in Vertex Systems"
+
+def test_extract_company_preserves_and_in_company_name():
+    result = extract_company(
+        "Your application with Smith and Jones has been received."
+    )
+
+    assert result is not None
+    assert result[0] == "Smith and Jones"
+
+def test_extract_datetime_skips_interview_mention_without_date():
+    result = extract_datetime(
+        "We'd like to invite you to an interview. "
+        "Your interview is scheduled for December 23, 2026 at 1:30 PM."
+    )
+
+    assert result is not None
+    assert result[0] == datetime(2026, 12, 23, 13, 30)
+
+def test_extract_format_conducted_in_person():
+    result = extract_format(
+        "The interview will be conducted in person."
+    )
+
+    assert result is not None
+    assert result[0] == "in_person"
+    assert result[1] == "conducted in person"
+
+def test_extract_location_from_scheduled_interview():
+    result = extract_location(
+        "Your interview is scheduled for December 23, 2026 "
+        "at 1:30 PM at our Calgary office."
+    )
+
+    assert result is not None
+    assert result[0] == "Calgary office"
+
+def test_extract_location_after_time():
+    result = extract_location(
+        "Your interview is scheduled for December 23, 2026 "
+        "at 1:30 PM at our Calgary office."
+    )
+
+    assert result is not None
+    assert result[0] == "Calgary office"
+
+
+def test_extract_location_from_address():
+    result = extract_location(
+        "Your interview will be held at 123 Main Street, Calgary, AB T2P 1J9."
+    )
+
+    assert result is not None
+    assert result[0] == "123 Main Street, Calgary, AB T2P 1J9"
+
+
+def test_extract_location_from_venue():
+    result = extract_location(
+        "The interview will take place at our downtown office."
+    )
+
+    assert result is not None
+    assert result[0] == "downtown office"
+
+def test_extract_deadline_from_submit_assessment():
+    result = extract_deadline(
+        "Please submit the completed coding assessment by December 20, 2026."
+    )
+
+    assert result is not None
+    assert result[0] == date(2026, 12, 20)
+    assert result[1] == "submit the completed coding assessment by December 20, 2026"

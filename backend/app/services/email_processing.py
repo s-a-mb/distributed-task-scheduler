@@ -10,9 +10,8 @@ from app.models.enums import EmailCategory
 from app.utils.db import _commit
 from app.utils.email import prep_content
 
-from app.services.email_classification import (
-    classify_email
-)
+from app.services.email_classification import classify_email
+from app.services.email_extraction import extract_email_info
 
 # Handles:
     # Email retrieval and validation
@@ -30,19 +29,19 @@ def create_email_processing(
         category: EmailCategory,
         classification_method: str,
         confidence: float | None = None,
-        classifier_version: str | None = None
+        classifier_version: str | None = None,
+        extraction_result: dict | None = None
 ) -> EmailProcessing:
     processing = EmailProcessing(
         email_message_id=email_message_id,
         category=category,
         classification_method=classification_method,
         confidence=confidence,
-        classifier_version=classifier_version
+        classifier_version=classifier_version,
+        extraction_result=extraction_result
     )
 
     db.add(processing)
-    _commit(db)
-    db.refresh(processing)
 
     return processing
 
@@ -83,12 +82,21 @@ def process_email_msg(
             body=norm_body
         )
 
+        extraction = extract_email_info(
+            sender=email.sender,
+            subject=norm_subject,
+            body=norm_body
+        )
+
+        print("EXTRACTION:", extraction.model_dump(mode="json"))
+
         create_email_processing(
             db=db,
             email_message_id=email.id,
             category=classification,
             classification_method="rule_based",
-            classifier_version="1.0"
+            classifier_version="1.0",
+            extraction_result=extraction.model_dump(mode="json")
         )
 
         email.process_state = "processed"
