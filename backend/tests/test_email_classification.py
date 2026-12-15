@@ -1,7 +1,7 @@
-from app.services.email_classification import (
-    EmailCategory,
-    classify_email
-)
+import pytest
+
+from app.services.email_classification import classify_email
+from app.models.enums import EmailCategory
 
 def test_cls_rj():
     assert (classify_email(
@@ -44,3 +44,59 @@ def test_cls_un():
         "Newsletter",
         "This week's updates"
     )) == EmailCategory.UNKNOWN
+
+
+
+@pytest.mark.parametrize(
+    ("subject", "body", "expected"),
+    [
+        (
+            "Application Update",
+            "Thank you for applying. Your application has been received.",
+            EmailCategory.APPLICATION_CONFIRMATION
+        ),
+        (
+            "Interview Invitation",
+            "We would like to invite you to interview.",
+            EmailCategory.INTERVIEW_INVITATION
+        ),
+        (
+            "Technical Assessment",
+            "Please complete the coding assessment.",
+            EmailCategory.ASSESSMENT_INVITATION
+        ),
+        (
+            "Application Update",
+            "Unfortunately, we will not be moving forward.",
+            EmailCategory.REJECTION
+        ),
+        (
+            "Employment Offer",
+            "We are pleased to offer you employment.",
+            EmailCategory.OFFER
+        ),
+        (
+            "Potential Opportunity",
+            "A recruiter is interested in discussing a role.",
+            EmailCategory.RECRUITER_COMMUNICATION
+        ),
+        (
+            "Company Newsletter",
+            "Here are this month's company updates.",
+            EmailCategory.UNKNOWN
+        ),
+    ]
+)
+def test_classify_email(subject, body, expected):
+    assert classify_email(subject, body) == expected
+
+def test_interview_invitation_takes_priority_over_confirmation():
+    subject = "Application Update"
+    body = (
+        "Thank you for applying. "
+        "We would like to invite you to interview."
+    )
+
+    assert classify_email(
+        subject, body
+    ) == EmailCategory.INTERVIEW_INVITATION

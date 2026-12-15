@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import update
+from sqlalchemy import update, select
 from sqlalchemy.orm import Session
 
 from app.models.email_message import EmailMessage
@@ -12,6 +12,7 @@ from app.utils.email import prep_content
 
 from app.services.email_classification import classify_email
 from app.services.email_extraction import extract_email_info
+from app.services.application_matching import match_application
 
 # Handles:
     # Email retrieval and validation
@@ -54,7 +55,7 @@ def process_email_msg(
             update(EmailMessage)
             .where(
                 EmailMessage.id == email_msg_id,
-                EmailMessage.process_state == "pending"
+                EmailMessage.process_state.in_(["pending", "failed"])
             )
             .values(process_state="processing")
             .returning(EmailMessage.id)
@@ -88,16 +89,34 @@ def process_email_msg(
             body=norm_body
         )
 
-        print("EXTRACTION:", extraction.model_dump(mode="json"))
+        processing = db.scalar(
+            select(EmailProcessing).where(
+                EmailProcessing.email_message_id == email.id
+            )
+        )
 
-        create_email_processing(
+        if processing is None:
+            create_email_processing(
+                db=db,
+                email_message_id=email.id,
+                category=classification,
+                classification_method="rule_based",
+                classifier_version="1.0",
+                extraction_result=extraction.model_dump(mode="json")
+            )
+        else:
+            processing.category = classification
+            processing.classification_method = "rule_based"
+            processing.classifier_version = "1.0"
+            processing.extraction_result = extraction.model_dump(mode="json")
+
+        application = match_application(
             db=db,
-            email_message_id=email.id,
-            category=classification,
-            classification_method="rule_based",
-            classifier_version="1.0",
             extraction_result=extraction.model_dump(mode="json")
         )
+
+        if application is not None and application not in email.applications:
+            email.applications.append(application)
 
         email.process_state = "processed"
         _commit(db)
@@ -105,10 +124,15 @@ def process_email_msg(
     except Exception:
         db.rollback()
 
-        email = db.get(EmailMessage, email_msg_id)
-        if email is not None:
-            email.process_state = "failed"
-            _commit(db)
+        try:
+            email = db.get(EmailMessage, email_msg_id)
+
+            if email is not None:
+                email.process_state = "failed"
+                _commit(db)
+
+        except Exception:
+            db.rollback()
 
         raise
     
