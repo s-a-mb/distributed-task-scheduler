@@ -40,22 +40,6 @@ def extract_position(text: str) -> tuple[str, str] | None:
 
     return None
 
-def extract_datetime(text: str) -> tuple[date | datetime, str] | None:
-    pattern = (
-        r"\b(?:interview|meeting|call)\b"
-    )
-
-    match = re.search(pattern, text, re.IGNORECASE)
-
-    if not match:
-        return None
-
-    result = parse_date_value(text[match.start():match.start() + 100])
-
-    if result:
-        value, source = result
-        return value, source
-
 def parse_date_value(text: str) -> tuple[date | datetime, str] | None:
     pattern = (
         r"\b(?:January|February|March|April|May|June|July|August|"
@@ -82,6 +66,21 @@ def parse_date_value(text: str) -> tuple[date | datetime, str] | None:
 
     return (parsed if has_time else parsed.date()), source 
 
+def extract_datetime(text: str) -> tuple[date | datetime, str] | None:
+    pattern = (
+        r"\b(?:interview|meeting|call)\b"
+    )
+
+    match = re.search(pattern, text, re.IGNORECASE)
+
+    if not match:
+        return None
+
+    result = parse_date_value(text[match.start():match.start() + 100])
+
+    if result:
+        value, source = result
+        return value, source
 
 def extract_deadline(text: str) -> tuple[date | datetime, str] | None:
     patterns = [
