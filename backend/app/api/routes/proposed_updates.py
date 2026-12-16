@@ -60,7 +60,7 @@ def approve_proposed_update(
 )
 def dismiss_proposed_update(
     proposal_id: UUID,
-    db: Session
+    db: Session = Depends(get_db)
 ):
     proposal = proposed_update.dismiss_proposal(
         db=db,
