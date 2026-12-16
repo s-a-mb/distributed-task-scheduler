@@ -17,7 +17,10 @@ router = APIRouter(
 )
 def get_proposed_updates(
     db: Session = Depends(get_db),
-    review_status: str | None = Query(default=None),
+    review_status: str | None = Query(
+        default=None,
+        pattern="^(pending|approved|dismissed)$"
+        ),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100)
 ):
