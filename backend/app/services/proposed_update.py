@@ -84,4 +84,30 @@ def create_proposal(
     proposal.occurred_time = email.received
 
     return proposal
+
+
+
+# for api endpoints
+
+def get_proposed_updates(
+    db: Session,
+    review_status: str | None = None,
+    skip: int = 0,
+    limit: int = 100
+) -> list[ProposedUpdate]:
+    statement = select(ProposedUpdate)
+
+    if review_status is not None:
+        statement = statement.where(
+            ProposedUpdate.review_status == review_status
+        )
+
+    statement = (
+         statement
+         .order_by(ProposedUpdate.create_time.desc())
+         .offset(skip)
+         .limit(limit)
+    )
+
+    return list(db.scalars(statement).all())
     

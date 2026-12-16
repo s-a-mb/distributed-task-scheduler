@@ -4,7 +4,8 @@ from fastapi import FastAPI
 from app.api.routes import (
     applications,
     health,
-    email_messages
+    email_messages,
+    proposed_updates
 )
 
 app = FastAPI(
@@ -16,3 +17,4 @@ app = FastAPI(
 app.include_router(health.router)
 app.include_router(applications.router)
 app.include_router(email_messages.router)
+app.include_router(proposed_updates.router)
