@@ -12,7 +12,7 @@ class ProposedUpdateRead(BaseModel):
     event_type: str
     title: str
     description: str | None
-    occured_time: datetime | None
+    occurred_time: datetime | None
     proposed_status: str
     create_time: datetime
     reviewed_time: datetime | None
