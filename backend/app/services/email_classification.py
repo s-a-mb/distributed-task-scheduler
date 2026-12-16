@@ -22,7 +22,7 @@ def classify_email(subject: str, body: str) -> EmailCategory:
     if any(term in content for term in [
         "interview invitation",
         "schedule an interview",
-        "invite you to interview",
+        "invite you to an interview",
         "interview availability"
     ]):
         return EmailCategory.INTERVIEW_INVITATION
