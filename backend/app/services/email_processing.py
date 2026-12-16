@@ -13,6 +13,7 @@ from app.utils.email import prep_content
 from app.services.email_classification import classify_email
 from app.services.email_extraction import extract_email_info
 from app.services.application_matching import match_application
+from app.services.proposed_update import create_proposal
 
 # Handles:
     # Email retrieval and validation
@@ -117,6 +118,15 @@ def process_email_msg(
 
         if application is not None and application not in email.applications:
             email.applications.append(application)
+
+        if application is not None:
+            create_proposal(
+                db=db,
+                email=email,
+                application=application,
+                category=classification,
+                extraction_result=extraction.model_dump(mode="json")
+            )
 
         email.process_state = "processed"
         _commit(db)
