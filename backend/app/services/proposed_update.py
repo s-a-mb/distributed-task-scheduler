@@ -1,11 +1,16 @@
+from uuid import UUID
+
 from sqlalchemy.orm import Session
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy import select
 
 from app.models.job_application import JobApplication
 from app.models.proposed_update import ProposedUpdate
 from app.models.email_message import EmailMessage
 from app.models.enums import EmailCategory
+from app.models.application_event import ApplicationEvent
+
+from app.utils.db import _commit
 
 
 PROPOSAL_MAPPING = {
@@ -34,6 +39,17 @@ PROPOSAL_MAPPING = {
         "title": "Offer received",
         "proposed_status": "offer"
     }
+}
+
+ALLOWED_STATUS_TRANSITIONS = {
+    "noted": {"assessment", "interviewing", "rejected", "offer"},
+    "applied": {"assessment", "interviewing", "rejected", "offer"},
+    "assessment": {"interviewing", "rejected", "offer"},
+    "interviewing": {"offer", "rejected"},
+    "offer": set(),
+    "rejected": set(),
+    "withdraw": set(),
+    "archived": set()
 }
 
 def get_extracted_source(
@@ -89,11 +105,20 @@ def create_proposal(
 
 # for api endpoints
 
+def can_update_status(
+          current: str,
+          proposed: str
+) -> bool:
+    return proposed in ALLOWED_STATUS_TRANSITIONS.get(
+        current,
+        set()
+    )
+
 def get_proposed_updates(
-    db: Session,
-    review_status: str | None = None,
-    skip: int = 0,
-    limit: int = 100
+        db: Session,
+        review_status: str | None = None,
+        skip: int = 0,
+        limit: int = 100
 ) -> list[ProposedUpdate]:
     statement = select(ProposedUpdate)
 
@@ -103,11 +128,73 @@ def get_proposed_updates(
         )
 
     statement = (
-         statement
-         .order_by(ProposedUpdate.create_time.desc())
-         .offset(skip)
-         .limit(limit)
+        statement
+        .order_by(ProposedUpdate.create_time.desc())
+        .offset(skip)
+        .limit(limit)
     )
 
     return list(db.scalars(statement).all())
-    
+
+
+
+def approve_proposal(
+        db: Session,
+        proposal_id: UUID
+) -> ProposedUpdate | None:
+    proposal = db.get(ProposedUpdate, proposal_id)
+
+    if proposal is None:
+        return None
+
+    if proposal.review_status != "pending":
+         return proposal
+
+    event = ApplicationEvent(
+        job_application_id = proposal.job_application_id,
+        email_message_id=proposal.email_message_id,
+        event_type=proposal.event_type,
+        title=proposal.title,
+        description=proposal.description,
+        occurred_time=proposal.occurred_time or datetime.now(timezone.utc)
+    )
+
+    db.add(event)
+
+    if proposal.proposed_status is not None:
+        application = proposal.job_application
+
+        if can_update_status(
+             application.status,
+             proposal.proposed_status
+        ):
+             
+            application.status = proposal.proposed_status
+
+    proposal.review_status = "approved"
+    proposal.reviewed_time = datetime.now(timezone.utc)
+
+    _commit(db)
+    db.refresh(proposal)
+
+    return proposal
+
+def dismiss_proposal(
+        db: Session,
+        proposal_id: UUID
+) -> ProposedUpdate | None:
+    proposal = db.get(ProposedUpdate, proposal_id)
+
+    if proposal is None:
+        return None
+
+    if proposal.review_status != "pending":
+        return proposal
+
+    proposal.review_status = "dismissed"
+    proposal.reviewed_time = datetime.now(timezone.utc)
+
+    _commit(db)
+    db.refresh(proposal)
+
+    return proposal
