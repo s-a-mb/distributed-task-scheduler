@@ -1,9 +1,13 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_db
 from app.schemas.proposed_update import ProposedUpdateRead
 from app.services import proposed_update
+
+from app.utils.http import raise_not_found
 
 
 router = APIRouter(
@@ -30,3 +34,40 @@ def get_proposed_updates(
         skip=skip,
         limit=limit
     )
+
+@router.post(
+    "/{proposal_id}/approve",
+    response_model=ProposedUpdateRead
+)
+# POST as this action causes an ApplicationEvent to be created 
+def approve_proposed_update(
+    proposal_id: UUID,
+    db: Session = Depends(get_db)
+):
+    proposal = proposed_update.approve_proposal(
+        db=db,
+        proposal_id=proposal_id
+    )
+
+    if proposal is None:
+        raise_not_found("Proposed update not found")
+
+    return proposal
+
+@router.patch(
+    "/{proposal_id}/dismiss",
+    response_model=ProposedUpdateRead
+)
+def dismiss_proposed_update(
+    proposal_id: UUID,
+    db: Session
+):
+    proposal = proposed_update.dismiss_proposal(
+        db=db,
+        proposal_id=proposal_id
+    )
+
+    if proposal is None:
+        raise_not_found("Proposed update not found")
+
+    return proposal
