@@ -63,7 +63,7 @@ def get_applications(
 
     if before is not None:
             statement = statement.where(
-                JobApplication.applied_time >= before
+                JobApplication.applied_time <= before
             )
 
     statement = (

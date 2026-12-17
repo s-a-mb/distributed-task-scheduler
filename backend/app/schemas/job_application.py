@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 ApplicationStatus = Literal[
     "noted",
     "applied",
+    "assessment",
     "interviewing",
     "offer",
     "rejected",
