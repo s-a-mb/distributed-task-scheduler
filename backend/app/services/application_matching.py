@@ -21,8 +21,11 @@ def match_application(
         return None
 
     # get company name and job title from extraction result
-    company_name = extraction_result.get("company_name", {}).get("value")
-    job_title = extraction_result.get("job_title", {}).get("value")
+    company_data = extraction_result.get("company_name")
+    job_data = extraction_result.get("job_title")
+
+    company_name = company_data.get("value") if company_data else None
+    job_title = job_data.get("value") if job_data else None
 
     if not company_name:
         return None

@@ -36,7 +36,7 @@ def clean_location(val: str) -> str:
 def extract_company(text: str) -> tuple [str, str] | None:
     patterns = [
         r"application (?:was submitted|submitted) to ([^.,\n]+)",
-        r"application (?:at|with|to) ([^.,\n]+)",
+        r"(?:application|position) (?:at|with|to) ([^.,\n]+)",
         r"applying to ([^.,\n]+)",
         r"interest in ([^.,\n]+)"
     ]

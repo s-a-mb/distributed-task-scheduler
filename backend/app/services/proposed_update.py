@@ -56,8 +56,8 @@ def get_extracted_source(
           extraction_result: dict | None,
           field: str
 ) -> str | None:
-     return (extraction_result or {}).get(field, {}).get("source_text")
-
+    field_data = (extraction_result or {}).get(field)
+    return field_data.get("source_text") if field_data else None
 def create_proposal(
         db: Session,
         email: EmailMessage,
