@@ -11,6 +11,7 @@ class ProposedUpdateRead(BaseModel):
     job_application_id: UUID
     event_type: str
     title: str
+    review_status: str
     description: str | None
     occurred_time: datetime | None
     proposed_status: str
