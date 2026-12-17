@@ -23,6 +23,7 @@ def classify_email(subject: str, body: str) -> EmailCategory:
         "interview invitation",
         "schedule an interview",
         "invite you to an interview",
+        "invite you to interview",
         "interview availability"
     ]):
         return EmailCategory.INTERVIEW_INVITATION
