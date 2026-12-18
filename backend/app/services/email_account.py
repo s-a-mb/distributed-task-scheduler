@@ -82,10 +82,10 @@ def get_gmail_creds(
     if account.provider != "gmail":
         raise ValueError("Account is not Gmail account")
 
-    if account.token_expiry is None:
-        return refresh_gmail_credentials(account)
-
-    if account.token_expiry <= datetime.now(timezone.utc):
+    if (
+        account.token_expiry is None
+        or account.token_expiry <= datetime.now(timezone.utc)
+    ):
         creds = refresh_gmail_credentials(account)
         _commit(db)
         return creds
