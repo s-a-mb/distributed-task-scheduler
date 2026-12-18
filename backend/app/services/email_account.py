@@ -1,8 +1,13 @@
-from sqlalchemy.orm import Session
+from datetime import datetime, timezone
 
+from sqlalchemy.orm import Session
+from google.auth.transport.requests import Request as GoogleAuthRequest
+from google.oauth2.credentials import Credentials
+
+from app.config import settings
 from app.models.email_account import EmailAccount
 from app.utils.db import _commit
-from app.utils.token_encryption import encrypt_token
+from app.utils.token_encryption import encrypt_token, decrypt_token
 
 
 def save_gmail_account(
@@ -42,3 +47,57 @@ def save_gmail_account(
     _commit(db)
 
     return account
+
+
+def refresh_gmail_credentials(account: EmailAccount) -> Credentials:
+    if not account.refresh_token_ENCR:
+        raise ValueError("Gmail account has not refresh token")
+
+    re_tkn = decrypt_token(account.refresh_token_ENCR)
+
+    creds = Credentials(
+        token=None,
+        refresh_token=re_tkn,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=settings.gmail_client_id,
+        client_secret=settings.gmail_client_secret,
+        scopes=account.scopes
+    )
+
+    creds.refresh(GoogleAuthRequest())
+
+    if not creds.token:
+        raise RuntimeError("Google did not return an access token")
+
+    account.access_token_ENCR = encrypt_token(creds.token)
+    account.token_expiry = creds.expiry
+
+    return creds
+
+
+def get_gmail_creds(
+        db: Session, 
+        account: EmailAccount
+) -> Credentials:
+    if account.provider != "gmail":
+        raise ValueError("Account is not Gmail account")
+
+    if account.token_expiry is None:
+        return refresh_gmail_credentials(account)
+
+    if account.token_expiry <= datetime.now(timezone.utc):
+        creds = refresh_gmail_credentials(account)
+        _commit(db)
+        return creds
+
+    creds = Credentials(
+        token=decrypt_token(account.access_token_ENCR),
+        refresh_token=decrypt_token(account.refresh_token_ENCR)
+        if account.refresh_token_ENCR else None,
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=settings.gmail_client_id,
+        client_secret=settings.gmail_client_secret,
+        scopes=account.scopes
+    )
+
+    return creds
