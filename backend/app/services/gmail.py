@@ -20,3 +20,45 @@ def get_email_service(
         cache_discovery=False
     )
 
+
+# pulls a list of emails based on an EmailAccount. 
+# page_token refers to emails on a specific page for faster lookup
+
+def list_gmail_messages(
+        db: Session,
+        account: EmailAccount,
+        page_token: str | None = None,
+        max_results: int = 100
+):
+    service = get_email_service(db, account)
+
+    response = (
+        service().users
+        .messages()
+        .list(
+            userId="me",
+            maxResults=max_results,
+            pageToken=page_token
+        )
+        .execute()
+    )
+
+    return response
+
+def get_gmail_message(
+        db: Session,
+        account: EmailAccount,
+        message_id: str
+):
+    service = get_email_service(db, account)
+
+    return(
+        service.users()
+        .messages()
+        .get(
+            userId="me",
+            id=message_id,
+            format="full"
+        )
+        .execute()
+    )
